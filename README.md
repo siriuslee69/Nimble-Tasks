@@ -148,6 +148,8 @@ git          autopush            stage all, refuse build output, commit with
 submodules   updateSubmodules    every submodule -> newest main commit, one
                                  commit "Pin submodules to newest main"
              submoduleStatus     which commit each submodule sits on
+             syncFlakePins       flake.nix `?rev=` of each input = the
+                                 pin of submodules/<same name>
              find                point submodules at sibling folders
 frontends    runWebui buildWebui    nim-webui window
              runCli   buildCli      command line
@@ -271,6 +273,20 @@ origin has master ?            ── yes ──► origin/master
 
 A submodule with uncommitted work stops the task — nothing is thrown away.
 Nothing is pushed; the pins are one local commit.
+`const skipNestedSubmodules: bool = true` leaves the submodules' own
+submodules untouched (a flake repo that only needs the top level).
+
+**How syncFlakePins matches an input.** The last part of the URL before
+`?rev=` is the submodule's folder name:
+
+```
+url = "git+https://github.com/me/Atlas-Shell?rev=<old 40 hex>"
+                                 ──────────┬
+submodules/Atlas-Shell  pinned at <new>  ◄─┘   -> ?rev=<new>
+```
+
+A Nix-only repo thus has one place to move a pin (the submodule) and one
+command to carry it into the flake.
 
 ## ╰⟢ Files 🌱
 

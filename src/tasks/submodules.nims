@@ -18,8 +18,21 @@
 ##       const
 ##         frozenSubmodules: array[1, string] = ["submodules/zstd"]
 ##
+##     A repo whose submodules carry big nested trees it does not need (a
+##     flake that only reads the top level) keeps those out with:
+##
+##       const
+##         skipNestedSubmodules: bool = true
+##
 ##   submoduleStatus   which commit each submodule is pinned to
-##   find              point submodules at sibling clones in the parent folder
+##   syncFlakePins     the flake.nix `?rev=` lines follow the submodule pins:
+##
+##       flake.nix  url = "git+https://github.com/me/Niri-Nim?rev=6da5516…"
+##                                                ▲ name        ▲ replaced by
+##       submodules/Niri-Nim  pinned at 9f01c2e…  ┘─────────────┘ this commit
+##
+##     An input with no submodule of the same name is left alone.
+##   find             point submodules at sibling clones in the parent folder
 
 proc submodulePaths(): seq[string] =
   ## Every `path = …` line of .gitmodules, in file order.
@@ -55,6 +68,12 @@ proc isFrozen(p: string): bool =
   result = false
   when declared(frozenSubmodules):
     result = p in frozenSubmodules
+
+proc wantsNested(): bool =
+  ## false when the repo set `skipNestedSubmodules = true`.
+  result = true
+  when declared(skipNestedSubmodules):
+    result = not skipNestedSubmodules
 
 proc gitIn(p, args: string): string =
   ## p: folder the git command runs in
@@ -92,7 +111,8 @@ proc pinToNewest(p: string) =
   exec "git -C " & quoteShell(p) & " fetch --quiet --no-recurse-submodules origin"
   b = pinBranch(p)
   exec "git -C " & quoteShell(p) & " checkout --quiet --detach origin/" & b
-  exec "git -C " & quoteShell(p) & " submodule update --quiet --init --recursive"
+  if wantsNested():
+    exec "git -C " & quoteShell(p) & " submodule update --quiet --init --recursive"
   exec "git add " & quoteShell(p)
   echo "  " & p & "  " & before & " -> " & gitIn(p, "rev-parse --short HEAD") &
     "  (origin/" & b & ")"
@@ -121,6 +141,45 @@ sharedTask updateSubmodules, "Pin every submodule to the newest commit of its ma
 
 sharedTask submoduleStatus, "Show which commit every submodule is pinned to":
   exec "git submodule status --recursive"
+
+proc gitlinkRev(p: string): string =
+  ## p: submodule path; the full commit the parent repo pins it to, or "".
+  var
+    t: string = captureGit("ls-files -s -- " & quoteShell(p)).strip()
+  result = ""
+  if t.startsWith("160000 "):
+    result = t.split(' ')[1]
+
+proc pinnedLine(line: string): string =
+  ## line: one line of flake.nix. A `git+…/<name>?rev=<40 hex>` URL gets the
+  ## pin of submodules/<name>; every other line comes back unchanged.
+  var
+    a: int = line.find("git+")
+    q: int = line.find("?rev=")
+    name: string = ""
+    rev: string = ""
+  result = line
+  if a < 0 or q < a or q + 5 + 40 > line.len:
+    return
+  name = line[a ..< q].split('/')[^1]
+  rev = gitlinkRev("submodules/" & name)
+  if rev.len == 40:
+    result = line[0 ..< q + 5] & rev & line[q + 5 + 40 .. ^1]
+
+sharedTask syncFlakePins, "Write each submodule's pinned commit into the matching flake.nix input":
+  var
+    before: string = ""
+    O: seq[string] = @[]
+  if not fileExists("flake.nix"):
+    stop("No flake.nix in " & getCurrentDir() & ".")
+  before = readFile("flake.nix")
+  for line in before.split('\n'):
+    O.add(pinnedLine(line))
+  if O.join("\n") == before:
+    echo "flake.nix already follows the submodule pins."
+  else:
+    writeFile("flake.nix", O.join("\n"))
+    echo "flake.nix now follows the submodule pins. Lock it with `nix flake lock`."
 
 sharedTask find, "Use local clones for submodules in parent folder":
   var

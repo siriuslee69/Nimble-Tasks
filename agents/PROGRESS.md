@@ -1,6 +1,6 @@
 # Progress
 
-Commit Message: Retry GTK tasks from an existing Nix shell when GTK4 is missing
+Commit Message: syncFlakePins: flake.nix ?rev= lines follow the submodule pins; skipNestedSubmodules keeps nested trees out
 
 ## GTK shell handoff for MimicWidgets
 
@@ -60,3 +60,15 @@ Notes:
   calls it, so git commands ran in Nimble-Tasks instead of the calling repo.
 - Fix: every git call goes through `gitRaw`, which adds `-C <repo folder>`.
   The integration test caught it and now passes (11/11).
+
+## syncFlakePins and skipNestedSubmodules (2026-11-29)
+
+For Nix-only repos (Mimiq-OS) whose flake inputs are also submodules.
+`syncFlakePins` rewrites every `git+…/<name>?rev=<40 hex>` in flake.nix to
+the pin of `submodules/<name>`. `const skipNestedSubmodules = true` stops
+`updateSubmodules` from cloning the submodules' own submodules (in
+Mimiq-OS that was ~2 GB of crypto and test repos).
+An earlier draft (`refreshBundledFlake`, a shell script running
+`git submodule update --recursive`) was dropped: it never finished.
+Checked: a stale Atlas-Shell rev in Mimiq-OS flake.nix was rewritten to the
+pin, a second run reported nothing to do, the file came back byte-identical.

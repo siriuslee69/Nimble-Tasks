@@ -22,11 +22,11 @@
 import std/[os, strutils]
 
 const
-  sharedTaskNames: array[29, string] = [
+  sharedTaskNames: array[30, string] = [
     # git
     "autopush", "switch", "applyNightly", "mainToNightlySnap",
     # submodules
-    "find", "updateSubmodules", "submoduleStatus",
+    "find", "updateSubmodules", "submoduleStatus", "syncFlakePins",
     # frontends
     "runWebui", "buildWebui", "runCli", "buildCli", "runTui", "buildTui",
     "runOwl", "buildOwl", "runServer", "buildServer",

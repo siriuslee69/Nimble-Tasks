@@ -49,6 +49,8 @@ nimble runExamples     # builds a tiny repo from examples/example_useSharedTasks
 │ the include block above   │ ownTasks          names you replace     │
 │ src/ of this repo         │ webuiEntry, cliEntry, tuiEntry,         │
 │                           │ owlEntry, serverEntry, androidDir       │
+│                           │ windowEntry       .xml of a window made │
+│                           │                   with Sindri           │
 │                           │ nimFlags, webuiFlags, cliFlags, …       │
 │                           │ nimCommand        compiler or wrapper  │
 │                           │ nixShell          GTK shell file       │
@@ -151,7 +153,10 @@ submodules   updateSubmodules    every submodule -> newest main commit, one
              syncFlakePins       flake.nix `?rev=` of each input = the
                                  pin of submodules/<same name>
              find                point submodules at sibling folders
-frontends    runWebui buildWebui    nim-webui window
+frontends    runWindow buildWindow  window of its own (Sindri, drawn by Raven);
+                                    only with a `windowEntry`
+             testWindow             the same window without a screen: pictures
+             runWebui buildWebui    nim-webui window
              runCli   buildCli      command line
              runTui   buildTui      terminal (illwill)
              runOwl   buildOwl      GTK4 (owlkettle)
@@ -255,6 +260,23 @@ android   android/   src/clients/android/   src/client/frontend/android/
 
 Each place is also tried inside `src/<package>/`, e.g.
 `src/proto/client/frontend/cli/app_cli.nim` for a package called `proto`.
+
+**A window made with Sindri.** A window has no usual place; the repo names its screen, and only then
+the three tasks exist. A repo that wrote its own `buildWindow` and sets no `windowEntry` keeps it.
+
+```nim
+const
+  windowEntry = "src/clients/window/app.xml"     # app.css and app.nim lie beside it
+```
+
+```text
+nimble buildWindow            build/release/<package>_window, with assets/ and fonts/ beside it
+nimble runWindow file.json    builds it, opens it, hands the words on
+nimble testWindow             evaluation/tests/window/states.mjs -> build/window/window/<state>.png  (needs node)
+```
+
+Sindri is taken from the folder beside the repo, else from `submodules/Sindri-UI`. Linux only; on Windows
+the task stops and names `sindri webui`.
 
 `run…` makes a debug program and starts it. `build…` makes a release
 program at `build/<package>_<frontend>`, e.g. `build/tyr_cli`.

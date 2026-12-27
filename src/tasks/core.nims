@@ -22,7 +22,7 @@
 import std/[os, strutils]
 
 const
-  sharedTaskNames: array[30, string] = [
+  sharedTaskNames: array[33, string] = [
     # git
     "autopush", "switch", "applyNightly", "mainToNightlySnap",
     # submodules
@@ -30,6 +30,7 @@ const
     # frontends
     "runWebui", "buildWebui", "runCli", "buildCli", "runTui", "buildTui",
     "runOwl", "buildOwl", "runServer", "buildServer",
+    "runWindow", "buildWindow", "testWindow",   # only with a windowEntry, see window.nims
     "buildAndroid", "installAndroid", "buildAll",
     # evaluation
     "test", "runTests", "runStress", "runBenchmarks", "runStatistics", "runExamples",
@@ -68,6 +69,8 @@ proc claimedTasks(): seq[string] =
   when declared(ownTasks):
     for t in ownTasks:
       T.add(normalize(t))
+  when not declared(windowEntry):
+    T.add(["runwindow", "buildwindow", "testwindow"])   # not registered here, so the names are free
   result = T
 
 const

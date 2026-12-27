@@ -19,6 +19,7 @@
 ##   submodules.nims  updateSubmodules, submoduleStatus, find
 ##   android.nims     buildAndroid, installAndroid
 ##   frontends.nims   run/build Webui, Cli, Tui, Owl, Server, buildAll
+##   window.nims      run/build/testWindow: a window made with Sindri, drawn by Raven
 ##   evaluation.nims  test, runTests, runStress, runBenchmarks, runStatistics,
 ##                    runExamples, evaluate
 ##   (this file)      clean, sharedTasks
@@ -42,4 +43,6 @@ sharedTask clean, "Delete build/ and nimcache/":
 sharedTask sharedTasks, "List the tasks that come from Nimble-Tasks":
   echo "Shared tasks (Nimble-Tasks at " & nimbleTasksDir & "):"
   for t in sharedTaskNames:
-    echo "  " & t & (if normalize(t) in repoOwnTasks: "   <- replaced by this repo" else: "")
+    echo "  " & t & (if normalize(t) notin repoOwnTasks: ""
+      elif normalize(t).endsWith("window"): "   <- this repo's own, or none (shared: set windowEntry)"
+      else: "   <- replaced by this repo")

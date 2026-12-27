@@ -26,6 +26,9 @@
 ## Each place is also tried inside src/<package>/ (src/proto/client/… for a
 ## package called proto), which is where nimble's package layout puts it.
 ##
+## The window made with Sindri (runWindow, buildWindow, testWindow) is an .xml, not a
+## .nim, and has its own file: window.nims. New windows are made that way.
+##
 ## A repo whose file sits elsewhere says so before the include:
 ##
 ##     const
@@ -225,6 +228,9 @@ proc buildFrontend(kind: string) =
     " " & quoteShell(entryOf(kind))
   echo "Built build/" & exeName(packageTag() & "_" & kind)
 
+when declared(windowEntry):          # else not even its helpers: other repos have a `sindri` of their own
+  include "window.nims"
+
 sharedTask runWebui, "Run the WebUI frontend":
   runFrontend("webui")
 
@@ -266,6 +272,9 @@ sharedTask buildAll, "Build every frontend this repo has, for release":
       built.inc
   if androidDirOrEmpty().len > 0:
     buildAndroidApk()
+    built.inc
+  when declared(windowEntry):
+    buildWindowProgram()
     built.inc
   if built == 0:
     stop("No frontend found - nothing to build. `nimble runWebui` lists where it looks.")

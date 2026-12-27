@@ -189,6 +189,43 @@ suite "shared nimble tasks":
     check "runTests   <- replaced by this repo" in t.output
     check "updateSubmodules" in t.output
 
+suite "window (Sindri)":
+  # {.testKind: tkEdgeCase, covers: "claimedTasks".}
+  test "a repo with its own window tasks and no windowEntry keeps them":
+    var
+      t: tuple[output: string, exitCode: int] = ("", -1)
+    initRepo(root / "ownwindow")
+    writeFile(root / "ownwindow" / "ownwindow.nimble", nimbleFile("",
+      "proc sindri(w: string) = echo w\nproc sindriHome(): string = \"\"\n" &
+      "task runWindow, \"own\":\n  sindri \"own window ran\"\n"))
+    t = nimble("ownwindow", "runWindow")
+    check t.exitCode == 0
+    check "own window ran" in t.output
+    check "Calling outsourced" notin t.output
+
+  # {.testKind: tkIntegration, covers: "buildWindowProgram".}
+  test "windowEntry: built with Sindri, opened with the words behind it":
+    ## A stand-in for the sindri tool: it writes a program that says what it was given.
+    var
+      dir: string = root / "window"
+      home: string = dir / "submodules" / "Sindri-UI"
+      t: tuple[output: string, exitCode: int] = ("", -1)
+    initRepo(dir)
+    writeFile(dir / "window.nimble", nimbleFile("const windowEntry = \"src/clients/window/app.xml\"\n", ""))
+    createDir(dir / "src" / "clients" / "window")
+    writeFile(dir / "src" / "clients" / "window" / "app.xml", "<Window/>\n")
+    createDir(home / "src")
+    createDir(home / "build")
+    writeFile(home / "build" / "sindri", "#!/bin/sh\n[ \"$1\" = window ] || exit 3\n" &
+      "o=$(dirname \"$2\")/build/app; mkdir -p \"$o/fonts\"; echo f > \"$o/fonts/a.ttf\"\n" &
+      "printf '#!/bin/sh\\necho \"window got: $*\"\\n' > \"$o/app\"\n")
+    mustSh(home, "chmod +x build/sindri")
+    t = nimble("window", "runWindow \"a b.json\" c")
+    check t.exitCode == 0
+    check "window got: a b.json c" in t.output
+    check fileExists(dir / "build" / "release" / "window_window")
+    check fileExists(dir / "build" / "release" / "fonts" / "a.ttf")
+
 suite "compiler command override":
   # {.testKind: tkIntegration, covers: "nimCompiler".}
   test "compiler wrapper receives frontend and evaluation arguments":
@@ -198,7 +235,8 @@ suite "compiler command override":
       build: tuple[output: string, exitCode: int] = ("", -1)
       tests: tuple[output: string, exitCode: int] = ("", -1)
     initRepo(dir)
-    writeFile(dir / "compiler.nimble", nimbleFile(
+    # not compiler.nimble: nimble 0.28.1 never comes back from a package with that name
+    writeFile(dir / "wrapped.nimble", nimbleFile(
       "const nimCommand = \"sh compiler.sh\"\n", ""))
     writeFile(dir / "compiler.sh", "#!/bin/sh\nprintf '%s\\n' \"$*\" >> compiler.log\nexec nim \"$@\"\n")
     createDir(dir / "src" / "clients" / "cli")

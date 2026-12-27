@@ -1,6 +1,12 @@
 # Progress
 
-Commit Message: syncFlakePins: flake.nix ?rev= lines follow the submodule pins; skipNestedSubmodules keeps nested trees out
+Commit Message: runWindow, buildWindow, testWindow: a window made with Sindri, in every repo that sets windowEntry
+
+## The window tasks (2026-12-27)
+
+- src/tasks/window.nims, loaded only with a `windowEntry`. Ten repos have window tasks and a `sindri` helper of
+  their own; the first draft loaded the helpers everywhere and five of those repos no longer started. A test holds that down.
+- The test package `compiler` is called `wrapped` now: nimble 0.28.1 never comes back from a package named compiler.
 
 ## GTK shell handoff for MimicWidgets
 
